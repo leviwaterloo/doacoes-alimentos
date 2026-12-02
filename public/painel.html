@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<!--
+  Painel principal (beneficiário e administrador). Camada: FRONT END.
+  O conteúdo é montado por js/painel.js conforme o papel do usuário.
+-->
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Painel | Doação de Alimentos</title>
+  <link rel="stylesheet" href="/css/estilo.css" />
+</head>
+<body>
+  <header class="topo">
+    <strong>Doação de Alimentos</strong>
+    <span class="usuario"><span id="quem"></span> <button id="sair" type="button" class="secundario">Sair</button></span>
+  </header>
+
+  <main class="conteudo">
+    <p id="mensagem" class="mensagem" role="status" hidden></p>
+
+    <section class="cartao">
+      <h2>Alimentos disponíveis</h2>
+      <div id="alimentos"></div>
+    </section>
+
+    <section class="cartao" id="bloco-retirada" hidden>
+      <h2>Solicitar retirada</h2>
+      <form id="form-retirada" novalidate>
+        <label>Alimento <select id="ret-alimento" required></select></label>
+        <label>Quantidade <input id="ret-quantidade" type="number" min="1" step="1" required /></label>
+        <button type="submit" class="primario">Solicitar</button>
+      </form>
+    </section>
+
+    <section class="cartao" id="bloco-cadastro-alimento" hidden>
+      <h2 id="titulo-form-alimento">Cadastrar alimento</h2>
+      <form id="form-alimento" novalidate>
+        <label>Nome <input id="al-nome" type="text" required /></label>
+        <label>Unidade (kg, litro, pacote...) <input id="al-unidade" type="text" required /></label>
+        <label>Estoque <input id="al-estoque" type="number" min="0" step="1" required /></label>
+        <label>Validade <input id="al-validade" type="date" required /></label>
+        <div class="linha">
+          <button type="submit" class="primario">Salvar</button>
+          <button type="button" id="al-cancelar" class="secundario" hidden>Cancelar edição</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="cartao">
+      <h2 id="titulo-distribuicoes">Minhas retiradas</h2>
+      <div id="distribuicoes"></div>
+    </section>
+
+    <section class="cartao" id="bloco-relatorio" hidden>
+      <h2>Total distribuído por alimento</h2>
+      <div id="relatorio"></div>
+    </section>
+  </main>
+  <script src="/js/api.js"></script>
+  <script src="/js/painel.js"></script>
+</body>
+</html>

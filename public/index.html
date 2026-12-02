@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<!--
+  Tela de entrada (login e cadastro). Camada: FRONT END.
+  Sem scripts nem estilos dentro do HTML: o helmet bloqueia código inline (defesa contra XSS).
+-->
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Doação de Alimentos</title>
+  <link rel="stylesheet" href="/css/estilo.css" />
+</head>
+<body>
+  <main class="cartao entrada">
+    <h1>Doação de Alimentos</h1>
+    <p class="sub">Controle de estoque e distribuição</p>
+
+    <div class="abas" role="tablist">
+      <button id="aba-login" class="aba ativa" type="button">Entrar</button>
+      <button id="aba-cadastro" class="aba" type="button">Criar conta</button>
+    </div>
+
+    <form id="form-login" novalidate>
+      <label>E-mail <input id="login-email" type="email" autocomplete="username" required /></label>
+      <label>Senha <input id="login-senha" type="password" autocomplete="current-password" required /></label>
+      <button type="submit" class="primario">Entrar</button>
+    </form>
+
+    <form id="form-cadastro" novalidate hidden>
+      <label>Nome <input id="cad-nome" type="text" autocomplete="name" required /></label>
+      <label>E-mail <input id="cad-email" type="email" autocomplete="email" required /></label>
+      <label>Senha (mín. 6 caracteres) <input id="cad-senha" type="password" autocomplete="new-password" required /></label>
+      <button type="submit" class="primario">Criar conta</button>
+    </form>
+
+    <p id="mensagem" class="mensagem" role="status" hidden></p>
+  </main>
+  <script src="/js/api.js"></script>
+  <script src="/js/login.js"></script>
+</body>
+</html>
