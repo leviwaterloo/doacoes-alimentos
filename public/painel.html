@@ -2,61 +2,82 @@
 <!--
   Painel principal (beneficiário e administrador). Camada: FRONT END.
   O conteúdo é montado por js/painel.js conforme o papel do usuário.
+  Sem scripts dentro do HTML: o helmet bloqueia código inline (defesa contra XSS).
 -->
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Painel | Doação de Alimentos</title>
+  <title>Painel | Despensa Solidária</title>
   <link rel="stylesheet" href="/css/estilo.css" />
 </head>
 <body>
   <header class="topo">
-    <strong>Doação de Alimentos</strong>
-    <span class="usuario"><span id="quem"></span> <button id="sair" type="button" class="secundario">Sair</button></span>
+    <div class="marca">
+      <svg class="marca-icone" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+        <rect x="6" y="3" width="16" height="22" rx="5" stroke="#eda81f" stroke-width="2.5" />
+        <rect x="8.5" y="14" width="11" height="8.5" rx="3" fill="#eda81f" />
+      </svg>
+      Despensa Solidária
+    </div>
+    <div class="pessoa">
+      <div class="quem"><span id="quem-nome"></span><small id="quem-papel"></small></div>
+      <span class="avatar" id="avatar" aria-hidden="true"></span>
+      <button id="sair" type="button" class="botao claro">Sair</button>
+    </div>
   </header>
 
-  <main class="conteudo">
-    <p id="mensagem" class="mensagem" role="status" hidden></p>
-
-    <section class="cartao">
-      <h2>Alimentos disponíveis</h2>
-      <div id="alimentos"></div>
+  <main class="pagina">
+    <section class="abertura">
+      <h1 id="saudacao"></h1>
+      <p id="apoio"></p>
     </section>
 
-    <section class="cartao" id="bloco-retirada" hidden>
-      <h2>Solicitar retirada</h2>
-      <form id="form-retirada" novalidate>
-        <label>Alimento <select id="ret-alimento" required></select></label>
-        <label>Quantidade <input id="ret-quantidade" type="number" min="1" step="1" required /></label>
-        <button type="submit" class="primario">Solicitar</button>
-      </form>
-    </section>
+    <section class="resumo" id="resumo" aria-label="Resumo"></section>
 
-    <section class="cartao" id="bloco-cadastro-alimento" hidden>
-      <h2 id="titulo-form-alimento">Cadastrar alimento</h2>
-      <form id="form-alimento" novalidate>
-        <label>Nome <input id="al-nome" type="text" required /></label>
-        <label>Unidade (kg, litro, pacote...) <input id="al-unidade" type="text" required /></label>
-        <label>Estoque <input id="al-estoque" type="number" min="0" step="1" required /></label>
-        <label>Validade <input id="al-validade" type="date" required /></label>
-        <div class="linha">
-          <button type="submit" class="primario">Salvar</button>
-          <button type="button" id="al-cancelar" class="secundario" hidden>Cancelar edição</button>
-        </div>
-      </form>
-    </section>
+    <div class="duas-colunas">
+      <div>
+        <section class="secao">
+          <h2>Despensa</h2>
+          <div id="alimentos"></div>
+        </section>
 
-    <section class="cartao">
-      <h2 id="titulo-distribuicoes">Minhas retiradas</h2>
-      <div id="distribuicoes"></div>
-    </section>
+        <section class="secao">
+          <h2 id="titulo-distribuicoes">Minhas retiradas</h2>
+          <div id="distribuicoes"></div>
+        </section>
 
-    <section class="cartao" id="bloco-relatorio" hidden>
-      <h2>Total distribuído por alimento</h2>
-      <div id="relatorio"></div>
-    </section>
+        <section class="secao" id="bloco-relatorio" hidden>
+          <h2>Total distribuído por alimento</h2>
+          <div id="relatorio"></div>
+        </section>
+      </div>
+
+      <aside class="lateral">
+        <form id="form-retirada" novalidate hidden>
+          <h2>Retirar alimento</h2>
+          <label>Alimento <select id="ret-alimento" required></select></label>
+          <p class="disponivel" id="ret-disponivel"></p>
+          <label>Quantidade <input id="ret-quantidade" type="number" min="1" step="1" inputmode="numeric" required /></label>
+          <button type="submit" class="botao cheio">Confirmar retirada</button>
+        </form>
+
+        <form id="form-alimento" novalidate hidden>
+          <h2 id="titulo-form-alimento">Cadastrar alimento</h2>
+          <label>Nome <input id="al-nome" type="text" required /></label>
+          <label>Unidade <span class="dica">kg, litro, pacote...</span><input id="al-unidade" type="text" required /></label>
+          <label>Quantidade em estoque <input id="al-estoque" type="number" min="0" step="1" inputmode="numeric" required /></label>
+          <label>Validade <input id="al-validade" type="date" required /></label>
+          <div class="linha-botoes">
+            <button type="submit" class="botao">Salvar alimento</button>
+            <button type="button" id="al-cancelar" class="botao claro" hidden>Cancelar</button>
+          </div>
+        </form>
+      </aside>
+    </div>
   </main>
+
+  <div id="avisos" aria-live="polite"></div>
   <script src="/js/api.js"></script>
   <script src="/js/painel.js"></script>
 </body>

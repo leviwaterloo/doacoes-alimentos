@@ -148,7 +148,12 @@ Quando uma regra é violada, o serviço lança `ErroDeRegra` e o middleware cent
 
 ## Front end
 
-HTML, CSS e JavaScript em `public/`, servidos pelo próprio Express. Toda tela que busca dados mostra os quatro estados (carregando, vazio, erro e sucesso) pela função `carregarLista` em `public/js/api.js`. Os formulários desabilitam o botão durante o envio para evitar clique duplo (`ligarFormulario`).
+HTML, CSS e JavaScript em `public/`, servidos pelo próprio Express, com nome de marca **Despensa Solidária**. Cada alimento aparece como uma etiqueta de prateleira com um medidor de nível, e há avisos de validade próxima e de estoque baixo. O relatório do administrador é um gráfico de barras. A tela se adapta ao celular e ao modo escuro.
+
+- Toda tela que busca dados mostra os quatro estados (carregando, vazio, erro e sucesso) pela função `carregarLista` em `public/js/api.js`.
+- Os formulários desabilitam o botão durante o envio para evitar clique duplo (`ligarFormulario`).
+- Os textos vindos da API entram sempre por `textContent`.
+- As fontes (Bricolage Grotesque e Figtree, licença OFL) ficam em `public/fonts/`, então o sistema não depende da internet.
 
 ## Limitações conhecidas
 

@@ -64,20 +64,25 @@ async function api(metodo, rota, corpo) {
 
 // ---------- Mensagens ----------
 /**
- * Mostra uma mensagem de sucesso ou erro no elemento #mensagem.
+ * Mostra um aviso (toast) de sucesso ou erro, em resposta a uma ação da pessoa.
  * textContent (e nunca innerHTML): o texto pode vir da API ou do usuário, e
  * innerHTML executaria HTML/JS malicioso (XSS).
  * @param {string} texto
  * @param {'ok'|'erro'} tipo
  */
 function mostrarMensagem(texto, tipo) {
-  const el = document.getElementById('mensagem');
-  el.textContent = texto;
-  el.className = `mensagem ${tipo}`;
-  el.hidden = false;
+  const caixa = document.getElementById('avisos');
+  const aviso = document.createElement('div');
+  aviso.className = `aviso ${tipo === 'erro' ? 'erro' : ''}`;
+  aviso.setAttribute('role', tipo === 'erro' ? 'alert' : 'status');
+  aviso.textContent = texto;
+  caixa.append(aviso);
+  // erros ficam mais tempo na tela para dar tempo de ler
+  setTimeout(() => aviso.remove(), tipo === 'erro' ? 8000 : 4500);
 }
+/** Remove os avisos que ainda estão na tela. */
 function limparMensagem() {
-  document.getElementById('mensagem').hidden = true;
+  document.getElementById('avisos').replaceChildren();
 }
 
 // ---------- Criação segura de elementos ----------
@@ -97,25 +102,45 @@ function criar(tag, texto, classe) {
 
 // ---------- Os 4 estados de tela ----------
 /**
+ * Cria um bloco de estado (vazio ou erro) com título e explicação.
+ * @param {string} titulo
+ * @param {string} detalhe
+ * @param {string} [classe]
+ * @returns {HTMLElement}
+ */
+function blocoEstado(titulo, detalhe, classe = '') {
+  const el = criar('div', undefined, `estado ${classe}`);
+  el.append(criar('strong', titulo), criar('span', detalhe));
+  return el;
+}
+
+/**
  * Carrega dados para um container mostrando os quatro estados:
  * carregando, erro, vazio e sucesso.
  * @param {HTMLElement} container onde desenhar
  * @param {Function} buscar função assíncrona que devolve uma lista
- * @param {Function} desenhar recebe a lista e devolve o elemento (tabela)
- * @param {string} textoVazio mensagem quando a lista vem vazia
+ * @param {Function} desenhar recebe a lista e devolve o elemento a mostrar
+ * @param {{titulo:string,detalhe:string}} vazio texto do estado vazio
+ * @returns {Promise<object[]>} a lista carregada (vazia em caso de erro)
  */
-async function carregarLista(container, buscar, desenhar, textoVazio) {
-  container.replaceChildren(criar('p', 'Carregando...', 'estado')); // estado 1: carregando
+async function carregarLista(container, buscar, desenhar, vazio) {
+  // estado 1: carregando (esqueleto cinza; o texto serve para leitores de tela)
+  const carregando = criar('div', undefined, 'esqueleto');
+  carregando.setAttribute('role', 'status');
+  carregando.setAttribute('aria-label', 'Carregando');
+  carregando.append(criar('i'), criar('i'), criar('i'));
+  container.replaceChildren(carregando);
   try {
     const lista = await buscar();
     if (lista.length === 0) {
-      container.replaceChildren(criar('p', textoVazio, 'estado')); // estado 2: vazio
+      container.replaceChildren(blocoEstado(vazio.titulo, vazio.detalhe)); // estado 2: vazio
       return lista;
     }
     container.replaceChildren(desenhar(lista)); // estado 3: sucesso
     return lista;
   } catch (e) {
-    container.replaceChildren(criar('p', e.message, 'estado erro')); // estado 4: erro
+    // estado 4: erro, dizendo o que houve
+    container.replaceChildren(blocoEstado('Não foi possível carregar', e.message, 'erro'));
     return [];
   }
 }

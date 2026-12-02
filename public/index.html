@@ -1,40 +1,64 @@
 <!DOCTYPE html>
 <!--
   Tela de entrada (login e cadastro). Camada: FRONT END.
-  Sem scripts nem estilos dentro do HTML: o helmet bloqueia código inline (defesa contra XSS).
+  Sem scripts dentro do HTML: o helmet bloqueia código inline (defesa contra XSS).
 -->
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Doação de Alimentos</title>
+  <title>Despensa Solidária</title>
   <link rel="stylesheet" href="/css/estilo.css" />
 </head>
 <body>
-  <main class="cartao entrada">
-    <h1>Doação de Alimentos</h1>
-    <p class="sub">Controle de estoque e distribuição</p>
+  <div class="entrada">
+    <aside class="entrada-lado">
+      <div class="marca">
+        <svg class="marca-icone" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+          <rect x="6" y="3" width="16" height="22" rx="5" stroke="#eda81f" stroke-width="2.5" />
+          <rect x="8.5" y="14" width="11" height="8.5" rx="3" fill="#eda81f" />
+        </svg>
+        Despensa Solidária
+      </div>
+      <div>
+        <h1>Cada alimento doado chega a quem precisa.</h1>
+        <p class="apoio">Controle o estoque e registre as retiradas, sem distribuir mais do que existe.</p>
+      </div>
+      <div class="potes" aria-hidden="true">
+        <span class="pote" style="--nivel: 82%"><i></i></span>
+        <span class="pote" style="--nivel: 55%"><i></i></span>
+        <span class="pote" style="--nivel: 34%"><i></i></span>
+        <span class="pote" style="--nivel: 70%"><i></i></span>
+        <span class="pote" style="--nivel: 20%"><i></i></span>
+      </div>
+    </aside>
 
-    <div class="abas" role="tablist">
-      <button id="aba-login" class="aba ativa" type="button">Entrar</button>
-      <button id="aba-cadastro" class="aba" type="button">Criar conta</button>
-    </div>
+    <main class="entrada-form">
+      <div>
+        <h2 id="titulo-entrada">Entrar</h2>
+        <p class="sub" id="sub-entrada">Use o e-mail e a senha da sua conta.</p>
 
-    <form id="form-login" novalidate>
-      <label>E-mail <input id="login-email" type="email" autocomplete="username" required /></label>
-      <label>Senha <input id="login-senha" type="password" autocomplete="current-password" required /></label>
-      <button type="submit" class="primario">Entrar</button>
-    </form>
+        <form id="form-login" novalidate>
+          <label>E-mail <input id="login-email" type="email" autocomplete="username" required /></label>
+          <label>Senha <input id="login-senha" type="password" autocomplete="current-password" required /></label>
+          <button type="submit" class="botao cheio">Entrar</button>
+        </form>
 
-    <form id="form-cadastro" novalidate hidden>
-      <label>Nome <input id="cad-nome" type="text" autocomplete="name" required /></label>
-      <label>E-mail <input id="cad-email" type="email" autocomplete="email" required /></label>
-      <label>Senha (mín. 6 caracteres) <input id="cad-senha" type="password" autocomplete="new-password" required /></label>
-      <button type="submit" class="primario">Criar conta</button>
-    </form>
+        <form id="form-cadastro" novalidate hidden>
+          <label>Nome completo <input id="cad-nome" type="text" autocomplete="name" required /></label>
+          <label>E-mail <input id="cad-email" type="email" autocomplete="email" required /></label>
+          <label>Senha <span class="dica">Pelo menos 6 caracteres</span>
+            <input id="cad-senha" type="password" autocomplete="new-password" required />
+          </label>
+          <button type="submit" class="botao cheio">Criar conta</button>
+        </form>
 
-    <p id="mensagem" class="mensagem" role="status" hidden></p>
-  </main>
+        <p class="alternar" id="alternar-login">Ainda não tem conta? <button id="aba-cadastro" type="button">Criar conta</button></p>
+        <p class="alternar" id="alternar-cadastro" hidden>Já tem conta? <button id="aba-login" type="button">Entrar</button></p>
+      </div>
+    </main>
+  </div>
+  <div id="avisos" aria-live="polite"></div>
   <script src="/js/api.js"></script>
   <script src="/js/login.js"></script>
 </body>
