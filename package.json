@@ -1,0 +1,15 @@
+{
+  "name": "doacoes-alimentos",
+  "version": "0.1.0",
+  "description": "Sistema de distribuição de doações de alimentos (AP2)",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "seed": "node db/seed.js"
+  },
+  "license": "ISC",
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "dotenv": "^18.0.10"
+  }
+}

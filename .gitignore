@@ -1,0 +1,7 @@
+node_modules/
+.env
+# arquivo do banco SQLite: dados locais, nunca versionar
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
