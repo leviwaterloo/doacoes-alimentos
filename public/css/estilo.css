@@ -1,0 +1,65 @@
+/* Estilos do sistema. Camada: FRONT END. Tema claro, verde como cor de destaque. */
+:root {
+  --fundo: #f4f6f3;
+  --cartao: #ffffff;
+  --texto: #1d2a22;
+  --suave: #5b6b61;
+  --borda: #d9e0db;
+  --destaque: #2e7d4f;
+  --erro: #b3261e;
+  --erro-fundo: #fdecea;
+  --ok: #1e6b3a;
+  --ok-fundo: #e6f4ea;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fundo: #111814; --cartao: #1a231d; --texto: #e6ece8; --suave: #9fb0a5;
+    --borda: #2c3a31; --destaque: #4caf74; --erro: #ff8a80; --erro-fundo: #3a1d1b;
+    --ok: #8fd6a8; --ok-fundo: #1c3326;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--fundo); color: var(--texto); line-height: 1.45; }
+h1, h2 { margin: 0 0 .5rem; }
+h2 { font-size: 1.1rem; }
+.sub { color: var(--suave); margin-top: 0; }
+
+.topo { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .75rem 1rem; background: var(--cartao); border-bottom: 1px solid var(--borda); }
+.usuario { display: flex; align-items: center; gap: .6rem; color: var(--suave); font-size: .9rem; }
+
+/* minmax(0, 1fr): sem isso a tabela larga estica a coluna e a página rola para o lado */
+.conteudo { max-width: 860px; margin: 1rem auto; padding: 0 1rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+.cartao { background: var(--cartao); border: 1px solid var(--borda); border-radius: 12px; padding: 1.1rem; }
+.entrada { max-width: 400px; margin: 8vh auto 0; }
+
+label { display: block; margin-bottom: .75rem; font-size: .9rem; color: var(--suave); }
+input, select { display: block; width: 100%; margin-top: .25rem; padding: .55rem .65rem; font: inherit; color: var(--texto); background: var(--fundo); border: 1px solid var(--borda); border-radius: 8px; }
+input:focus, select:focus, button:focus-visible { outline: 2px solid var(--destaque); outline-offset: 1px; }
+
+button { font: inherit; cursor: pointer; border-radius: 8px; padding: .5rem .9rem; border: 1px solid var(--borda); background: var(--cartao); color: var(--texto); }
+button.primario { background: var(--destaque); border-color: var(--destaque); color: #fff; font-weight: 600; width: 100%; }
+button.secundario { background: transparent; }
+button.perigo { color: var(--erro); }
+button:disabled { opacity: .55; cursor: not-allowed; }
+.linha { display: flex; gap: .5rem; }
+.linha button.primario { width: auto; }
+
+.abas { display: flex; gap: .4rem; margin-bottom: 1rem; }
+.aba { flex: 1; background: transparent; }
+.aba.ativa { background: var(--destaque); border-color: var(--destaque); color: #fff; }
+
+.mensagem { padding: .65rem .8rem; border-radius: 8px; margin: 0; }
+.mensagem.erro { background: var(--erro-fundo); color: var(--erro); }
+.mensagem.ok { background: var(--ok-fundo); color: var(--ok); }
+
+/* tabelas rolam na horizontal em tela pequena, sem estourar a página */
+.rolagem { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+th, td { text-align: left; padding: .5rem .4rem; border-bottom: 1px solid var(--borda); white-space: nowrap; }
+th { color: var(--suave); font-weight: 600; font-size: .8rem; text-transform: uppercase; letter-spacing: .03em; }
+td.acoes button + button { margin-left: .4rem; }
+.vencido { color: var(--erro); font-weight: 600; }
+
+/* estados da tela: carregando, vazio e erro */
+.estado { padding: 1rem; text-align: center; color: var(--suave); }
+.estado.erro { color: var(--erro); }
