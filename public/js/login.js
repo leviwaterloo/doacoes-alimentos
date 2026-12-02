@@ -3,21 +3,27 @@
  */
 const formLogin = document.getElementById('form-login');
 const formCadastro = document.getElementById('form-cadastro');
-const abaLogin = document.getElementById('aba-login');
-const abaCadastro = document.getElementById('aba-cadastro');
 
 // Quem já tem sessão vai direto ao painel
 if (Sessao.token()) window.location.href = '/painel.html';
 
+/**
+ * Alterna entre os formulários de entrar e de criar conta.
+ * @param {boolean} login true mostra o login; false mostra o cadastro
+ */
 function mostrarAba(login) {
   formLogin.hidden = !login;
   formCadastro.hidden = login;
-  abaLogin.classList.toggle('ativa', login);
-  abaCadastro.classList.toggle('ativa', !login);
+  document.getElementById('alternar-login').hidden = !login;
+  document.getElementById('alternar-cadastro').hidden = login;
+  document.getElementById('titulo-entrada').textContent = login ? 'Entrar' : 'Criar conta';
+  document.getElementById('sub-entrada').textContent = login
+    ? 'Use o e-mail e a senha da sua conta.'
+    : 'Contas novas podem solicitar retiradas de alimentos.';
   limparMensagem();
 }
-abaLogin.addEventListener('click', () => mostrarAba(true));
-abaCadastro.addEventListener('click', () => mostrarAba(false));
+document.getElementById('aba-login').addEventListener('click', () => mostrarAba(true));
+document.getElementById('aba-cadastro').addEventListener('click', () => mostrarAba(false));
 
 ligarFormulario(formLogin, async () => {
   limparMensagem();
@@ -43,7 +49,7 @@ ligarFormulario(formCadastro, async () => {
     });
     formCadastro.reset();
     mostrarAba(true);
-    mostrarMensagem('Conta criada! Agora é só entrar.', 'ok');
+    mostrarMensagem('Conta criada. Agora é só entrar.', 'ok');
   } catch (e) {
     mostrarMensagem(e.message, 'erro');
   }
