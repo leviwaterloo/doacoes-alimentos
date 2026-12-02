@@ -15,7 +15,15 @@ const { naoEncontrado, tratarErros } = require('./middleware/erros');
 const app = express();
 
 // Segurança: helmet adiciona cabeçalhos HTTP de proteção (ex.: contra XSS e clickjacking)
-app.use(helmet());
+app.use(
+  helmet({
+    contentSecurityPolicy: {
+      useDefaults: true,
+      // desliga só o redirecionamento forçado para https, que atrapalha em http://localhost
+      directives: { 'upgrade-insecure-requests': null },
+    },
+  })
+);
 // Limita o tamanho do corpo para evitar abuso com requisições gigantes
 app.use(express.json({ limit: '10kb' }));
 
