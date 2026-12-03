@@ -8,6 +8,9 @@
     "seed": "node db/seed.js",
     "test:api": "node scripts/testar-api.js"
   },
+  "engines": {
+    "node": ">=22.13.0"
+  },
   "license": "ISC",
   "dependencies": {
     "bcryptjs": "^3.0.3",

@@ -2,12 +2,21 @@
  * Conexão com o banco SQLite. Camada: DADOS.
  * Abre o arquivo indicado em DB_PATH (.env) e aplica o esquema se necessário.
  *
- * Usa o módulo `node:sqlite`, que já vem dentro do Node.js (22.5 ou mais novo):
+ * Usa o módulo `node:sqlite`, que já vem dentro do Node.js (22.13 ou mais novo):
  * não precisa compilar nada, o que evita erros de instalação no Windows.
  */
 const fs = require('fs');
 const path = require('path');
-const { DatabaseSync } = require('node:sqlite');
+
+// Por que: em Node antigo o módulo não existe (ou exige uma flag). Em vez de um
+// erro confuso, avisamos qual versão é necessária.
+let DatabaseSync;
+try {
+  ({ DatabaseSync } = require('node:sqlite'));
+} catch {
+  console.error(`Este projeto precisa do Node.js 22.13 ou mais novo (versão atual: ${process.version}).`);
+  process.exit(1);
+}
 require('dotenv').config();
 
 // Caminho vem do .env para não ficar fixo no código (e o arquivo fica fora do Git)
