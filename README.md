@@ -15,7 +15,7 @@ Projeto da AP2 (Desenvolvimento Web). Tecnologias: Node.js, Express, SQLite (mó
 
 ## Como instalar e rodar
 
-Requisitos: **Node.js 22.5 ou mais novo** (o banco SQLite vem embutido nele) e Git.
+Requisitos: **Node.js 22.13 ou mais novo** (o banco SQLite vem embutido nele; confira com `node -v`) e Git. Em versões mais antigas o módulo `node:sqlite` exige uma flag e o projeto não sobe.
 
 ```bash
 git clone https://github.com/leviwaterloo/doacoes-alimentos.git
