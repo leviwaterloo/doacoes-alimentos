@@ -5,6 +5,7 @@
 const express = require('express');
 const rateLimit = require('express-rate-limit');
 const authService = require('../services/authService');
+const { autenticar } = require('../middleware/auth');
 
 const router = express.Router();
 
@@ -31,6 +32,18 @@ router.post('/cadastro', (req, res, next) => {
 router.post('/login', limitarLogin, (req, res, next) => {
   try {
     res.status(200).json(authService.login(req.body || {}));
+  } catch (e) {
+    next(e);
+  }
+});
+
+// PUT /api/auth/senha -> 204 | 400 | 401 | 429
+// Usa o mesmo limite de tentativas do login: sem ele, alguém com um token roubado
+// poderia adivinhar a senha atual por força bruta.
+router.put('/senha', autenticar, limitarLogin, (req, res, next) => {
+  try {
+    authService.alterarSenha(req.usuario.id, req.body || {});
+    res.status(204).end();
   } catch (e) {
     next(e);
   }

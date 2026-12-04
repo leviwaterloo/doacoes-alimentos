@@ -14,6 +14,25 @@ function buscarPorEmail(email) {
 }
 
 /**
+ * Busca um usuário pelo id (usado na troca de senha, com o id vindo do token).
+ * @param {number} id
+ * @returns {object|undefined} usuário com senha_hash, ou undefined
+ */
+function buscarPorId(id) {
+  return db.prepare('SELECT * FROM usuarios WHERE id = ?').get(id);
+}
+
+/**
+ * Grava um novo hash de senha para o usuário.
+ * @param {number} id
+ * @param {string} senhaHash hash bcrypt da nova senha (nunca a senha em texto)
+ * @returns {number} linhas alteradas (0 = usuário não existe)
+ */
+function atualizarSenha(id, senhaHash) {
+  return Number(db.prepare('UPDATE usuarios SET senha_hash = ? WHERE id = ?').run(senhaHash, id).changes);
+}
+
+/**
  * Cria um usuário. O e-mail repetido é barrado pelo UNIQUE do banco.
  * @param {{nome:string,email:string,senhaHash:string,papel:string}} dados
  * @returns {number} id criado
@@ -26,4 +45,4 @@ function criar({ nome, email, senhaHash, papel }) {
   return Number(r.lastInsertRowid);
 }
 
-module.exports = { buscarPorEmail, criar };
+module.exports = { buscarPorEmail, buscarPorId, criar, atualizarSenha };

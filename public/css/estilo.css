@@ -227,6 +227,14 @@ tbody tr:last-child td { border-bottom: 0; }
 .esqueleto i { height: 132px; border-radius: 10px; background: linear-gradient(90deg, var(--salvia) 25%, var(--papel) 50%, var(--salvia) 75%); background-size: 200% 100%; animation: brilho 1.3s linear infinite; }
 @keyframes brilho { to { background-position: -200% 0; } }
 
+/* janela de troca de senha */
+.dialogo { border: 0; border-radius: 18px; padding: 1.5rem; width: min(92vw, 400px); background: var(--superficie); color: var(--texto); }
+.dialogo::backdrop { background: rgba(10, 25, 20, .55); }
+.dialogo h2 { font-size: 1.3rem; margin-bottom: 1rem; }
+.dialogo .linha-botoes { display: flex; gap: .5rem; }
+.dialogo .linha-botoes .botao:first-child { flex: 1; }
+.erro-form { margin: 0 0 1rem; padding: .6rem .8rem; border-radius: 10px; background: var(--tomate-fundo); color: var(--tomate); font-weight: 600; }
+
 /* avisos (toast): respondem a uma ação da pessoa */
 #avisos { position: fixed; z-index: 10; right: 1rem; bottom: 1rem; left: 1rem; display: grid; gap: .5rem; justify-items: end; pointer-events: none; }
 .aviso {
