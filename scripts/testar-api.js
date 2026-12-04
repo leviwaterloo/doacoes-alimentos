@@ -72,6 +72,15 @@ const servidor = app.listen(0, async () => {
   const email = `teste${Date.now()}@x.com`;
   conferir('cadastro -> 201', (await chamar('POST', '/auth/cadastro', { nome: 'Novo Usuário', email, senha: 'abc123' })).status === 201);
   conferir('cadastro repetido -> 409', (await chamar('POST', '/auth/cadastro', { nome: 'Novo Usuário', email, senha: 'abc123' })).status === 409);
+  // Troca de senha (com a conta recém-criada, para não mexer nos usuários do seed)
+  const tk = (await chamar('POST', '/auth/login', { email, senha: 'abc123' })).corpo.token;
+  conferir('trocar senha sem login -> 401', (await chamar('PUT', '/auth/senha', { senhaAtual: 'abc123', novaSenha: 'xyz789' })).status === 401);
+  conferir('trocar senha com a atual errada -> 400', (await chamar('PUT', '/auth/senha', { senhaAtual: 'errada', novaSenha: 'xyz789' }, tk)).status === 400);
+  conferir('nova senha curta demais -> 400', (await chamar('PUT', '/auth/senha', { senhaAtual: 'abc123', novaSenha: '123' }, tk)).status === 400);
+  conferir('nova senha igual à atual -> 400', (await chamar('PUT', '/auth/senha', { senhaAtual: 'abc123', novaSenha: 'abc123' }, tk)).status === 400);
+  conferir('trocar senha -> 204', (await chamar('PUT', '/auth/senha', { senhaAtual: 'abc123', novaSenha: 'xyz789' }, tk)).status === 204);
+  conferir('senha antiga deixa de valer -> 401', (await chamar('POST', '/auth/login', { email, senha: 'abc123' })).status === 401);
+  conferir('senha nova passa a valer -> 200', (await chamar('POST', '/auth/login', { email, senha: 'xyz789' })).status === 200);
   conferir('token falso -> 401', (await chamar('GET', '/alimentos', null, 'abc.def.ghi')).status === 401);
   conferir('rota da API inexistente -> 404', (await chamar('GET', '/nada', null, adm)).status === 404);
 

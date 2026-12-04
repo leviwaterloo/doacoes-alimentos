@@ -23,6 +23,7 @@
     <div class="pessoa">
       <div class="quem"><span id="quem-nome"></span><small id="quem-papel"></small></div>
       <span class="avatar" id="avatar" aria-hidden="true"></span>
+      <button id="abrir-senha" type="button" class="botao claro">Alterar senha</button>
       <button id="sair" type="button" class="botao claro">Sair</button>
     </div>
   </header>
@@ -76,6 +77,23 @@
       </aside>
     </div>
   </main>
+
+  <!-- janela de troca de senha; o erro aparece dentro dela, porque o aviso (toast) fica atrás de uma janela modal -->
+  <dialog id="dlg-senha" class="dialogo">
+    <form id="form-senha" novalidate>
+      <h2>Alterar senha</h2>
+      <label>Senha atual <input id="sn-atual" type="password" autocomplete="current-password" required /></label>
+      <label>Nova senha <span class="dica">Pelo menos 6 caracteres</span>
+        <input id="sn-nova" type="password" autocomplete="new-password" required />
+      </label>
+      <label>Repita a nova senha <input id="sn-repete" type="password" autocomplete="new-password" required /></label>
+      <p id="sn-erro" class="erro-form" role="alert" hidden></p>
+      <div class="linha-botoes">
+        <button type="submit" class="botao">Salvar senha</button>
+        <button type="button" id="sn-cancelar" class="botao claro">Cancelar</button>
+      </div>
+    </form>
+  </dialog>
 
   <div id="avisos" aria-live="polite"></div>
   <script src="/js/api.js"></script>
