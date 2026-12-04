@@ -64,4 +64,32 @@ function login(entrada) {
   return { token, usuario: { id: usuario.id, nome: usuario.nome, papel: usuario.papel } };
 }
 
-module.exports = { cadastrar, login };
+/**
+ * Troca a senha do usuário autenticado.
+ *
+ * Segurança: exige a SENHA ATUAL. Sem isso, quem pegasse um computador
+ * desbloqueado (ou um token roubado) trocaria a senha e tomaria a conta.
+ * O id vem do token, nunca do corpo: ninguém troca a senha de outra pessoa.
+ *
+ * @param {number} usuarioId id do usuário vindo do token
+ * @param {{senhaAtual:string,novaSenha:string}} entrada
+ * @throws {ErroDeRegra} 400 entrada inválida, senha atual incorreta ou nova senha
+ *         igual à atual; 404 se o usuário não existir mais
+ */
+function alterarSenha(usuarioId, entrada) {
+  const senhaAtual = v.texto(entrada.senhaAtual, 'Senha atual', 1, 72);
+  const novaSenha = v.texto(entrada.novaSenha, 'Nova senha', 6, 72); // 72: limite do bcrypt
+
+  const usuario = usuarioData.buscarPorId(usuarioId);
+  if (!usuario) throw new ErroDeRegra(404, 'Usuário não encontrado.');
+  // 400 (e não 401): o 401 faria a tela achar que a sessão expirou e deslogar
+  if (!bcrypt.compareSync(senhaAtual, usuario.senha_hash)) {
+    throw new ErroDeRegra(400, 'A senha atual está incorreta.');
+  }
+  if (senhaAtual === novaSenha) {
+    throw new ErroDeRegra(400, 'A nova senha deve ser diferente da atual.');
+  }
+  usuarioData.atualizarSenha(usuarioId, bcrypt.hashSync(novaSenha, 10));
+}
+
+module.exports = { cadastrar, login, alterarSenha };

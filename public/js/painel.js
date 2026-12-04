@@ -322,4 +322,39 @@ async function excluir(a, botao) {
   await recarregarTudo();
 }
 
+
+// ---------- Alterar a própria senha ----------
+const dialogoSenha = $('dlg-senha');
+const erroSenha = $('sn-erro');
+
+$('abrir-senha').addEventListener('click', () => {
+  $('form-senha').reset();
+  erroSenha.hidden = true;
+  dialogoSenha.showModal();
+  $('sn-atual').focus();
+});
+$('sn-cancelar').addEventListener('click', () => dialogoSenha.close());
+
+/** Mostra o erro dentro da janela (o toast fica atrás de uma janela modal). */
+function erroNaJanelaSenha(texto) {
+  erroSenha.textContent = texto;
+  erroSenha.hidden = false;
+}
+
+ligarFormulario($('form-senha'), async () => {
+  erroSenha.hidden = true;
+  // a conferência da repetição é só conveniência de digitação; o servidor valida o resto
+  if ($('sn-nova').value !== $('sn-repete').value) {
+    erroNaJanelaSenha('As duas senhas novas não são iguais.');
+    return;
+  }
+  try {
+    await api('PUT', '/auth/senha', { senhaAtual: $('sn-atual').value, novaSenha: $('sn-nova').value });
+    dialogoSenha.close();
+    mostrarMensagem('Senha alterada.', 'ok');
+  } catch (e) {
+    erroNaJanelaSenha(e.message);
+  }
+});
+
 recarregarTudo();

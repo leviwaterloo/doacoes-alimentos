@@ -11,7 +11,7 @@ Projeto da AP2 (Desenvolvimento Web). Tecnologias: Node.js, Express, SQLite (mó
 | Papel | Pode |
 |---|---|
 | **Administrador** | cadastrar, editar e excluir alimentos; ver todas as retiradas; ver o relatório do total distribuído por alimento |
-| **Beneficiário** | criar a própria conta; ver os alimentos; solicitar retirada; ver apenas as próprias retiradas |
+| **Beneficiário** | criar a própria conta; ver os alimentos; solicitar retirada; ver apenas as próprias retiradas; alterar a própria senha |
 
 ## Como instalar e rodar
 
@@ -29,7 +29,7 @@ npm start
 
 Abra **http://localhost:3000**.
 
-Para rodar os testes automáticos da API (28 verificações de status e regras): `npm run seed` e depois `npm run test:api`. Rode o seed **antes de cada execução** do teste, porque ele cria dados (como o alimento "Sal") que fariam a segunda execução falhar.
+Para rodar os testes automáticos da API (35 verificações de status e regras): `npm run seed` e depois `npm run test:api`. Rode o seed **antes de cada execução** do teste, porque ele cria dados (como o alimento "Sal") que fariam a segunda execução falhar.
 
 ### Variáveis de ambiente (`.env`)
 
@@ -76,6 +76,7 @@ Todas as rotas, exceto cadastro e login, exigem o cabeçalho `Authorization: Bea
 |---|---|---|---|
 | POST | `/api/auth/cadastro` | público | 201, 400, 409 |
 | POST | `/api/auth/login` | público | 200, 400, 401, 429 |
+| PUT | `/api/auth/senha` | qualquer logado | 204, 400, 401, 429 |
 | GET | `/api/alimentos` | qualquer logado | 200, 401 |
 | GET | `/api/alimentos/:id` | qualquer logado | 200, 400, 401, 404 |
 | POST | `/api/alimentos` | administrador | 201, 400, 401, 403, 409 |
@@ -90,6 +91,7 @@ Corpo das requisições principais (JSON):
 
 - Cadastro: `{ "nome": "...", "email": "...", "senha": "..." }`
 - Login: `{ "email": "...", "senha": "..." }` → devolve `{ token, usuario }`
+- Troca de senha: `{ "senhaAtual": "...", "novaSenha": "..." }` (o usuário vem do token)
 - Alimento: `{ "nome": "...", "unidade": "kg", "estoque": 10, "validade": "2027-12-31" }`
 - Retirada: `{ "alimentoId": 1, "quantidade": 3 }` (o beneficiário vem do token, nunca do corpo)
 
@@ -132,6 +134,7 @@ Quando uma regra é violada, o serviço lança `ErroDeRegra` e o middleware cent
 ## Medidas de segurança
 
 - Senhas guardadas com hash bcrypt, nunca em texto puro: `src/services/authService.js`, `db/seed.js`
+- Troca de senha exige a senha atual e usa o mesmo limite de tentativas do login: `src/services/authService.js` (`alterarSenha`), `src/routes/authRoutes.js`
 - Autenticação com JWT assinado, segredo no `.env`: `src/services/authService.js`, `src/middleware/auth.js`
 - Dois papéis, com rotas protegidas por papel (403 sem permissão): `src/middleware/auth.js`, `src/routes/*.js`
 - Proteção contra IDOR (conferência do dono do recurso): `src/services/distribuicaoService.js` (`obter`)
