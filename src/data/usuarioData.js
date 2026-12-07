@@ -23,6 +23,14 @@ function buscarPorId(id) {
 }
 
 /**
+ * Lista os beneficiários. Não traz o hash da senha: ele não deve sair da camada de dados.
+ * @returns {{id:number,nome:string,email:string}[]}
+ */
+function listarBeneficiarios() {
+  return db.prepare("SELECT id, nome, email FROM usuarios WHERE papel = 'beneficiario' ORDER BY nome").all();
+}
+
+/**
  * Grava um novo hash de senha para o usuário.
  * @param {number} id
  * @param {string} senhaHash hash bcrypt da nova senha (nunca a senha em texto)
@@ -45,4 +53,4 @@ function criar({ nome, email, senhaHash, papel }) {
   return Number(r.lastInsertRowid);
 }
 
-module.exports = { buscarPorEmail, buscarPorId, criar, atualizarSenha };
+module.exports = { buscarPorEmail, buscarPorId, listarBeneficiarios, criar, atualizarSenha };

@@ -235,6 +235,10 @@ tbody tr:last-child td { border-bottom: 0; }
 .dialogo .linha-botoes .botao:first-child { flex: 1; }
 .erro-form { margin: 0 0 1rem; padding: .6rem .8rem; border-radius: 10px; background: var(--tomate-fundo); color: var(--tomate); font-weight: 600; }
 
+.apoio-secao { margin: -.4rem 0 1rem; color: var(--suave); }
+.dialogo p { margin: 0 0 .6rem; }
+.senha-temp { font-family: ui-monospace, Consolas, monospace; font-size: 1.6rem; font-weight: 700; letter-spacing: .08em; text-align: center; padding: .8rem; border-radius: 12px; background: var(--salvia); margin: 1rem 0 !important; user-select: all; }
+
 /* avisos (toast): respondem a uma ação da pessoa */
 #avisos { position: fixed; z-index: 10; right: 1rem; bottom: 1rem; left: 1rem; display: grid; gap: .5rem; justify-items: end; pointer-events: none; }
 .aviso {

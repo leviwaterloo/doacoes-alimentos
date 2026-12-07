@@ -12,6 +12,7 @@ const DIAS_AVISO_VALIDADE = 30; // validade próxima: avisar com até 30 dias
 
 let alimentosCache = [];
 let editandoId = null;
+let editandoEstoque = null; // estoque que a pessoa viu ao abrir a edição (evita desfazer retiradas)
 
 // ---------- Cabeçalho e textos por papel ----------
 const primeiroNome = usuario.nome.split(' ')[0];
@@ -33,12 +34,14 @@ $('sair').addEventListener('click', () => {
 $('form-retirada').hidden = ehAdmin;
 $('form-alimento').hidden = !ehAdmin;
 $('bloco-relatorio').hidden = !ehAdmin;
+$('bloco-beneficiarios').hidden = !ehAdmin;
 $('titulo-distribuicoes').textContent = ehAdmin ? 'Todas as retiradas' : 'Minhas retiradas';
 
 // ---------- Auxiliares ----------
 /** @returns {string} a data de hoje no formato AAAA-MM-DD */
 function hojeISO() {
-  return new Date().toISOString().slice(0, 10);
+  // data de Brasília (igual ao servidor), não UTC: depois das 21h o UTC já é o dia seguinte
+  return new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
 }
 
 /**
@@ -248,7 +251,7 @@ async function carregarRelatorio() {
 }
 
 async function recarregarTudo() {
-  const [alimentos, distribuicoes] = await Promise.all([carregarAlimentos(), carregarDistribuicoes(), carregarRelatorio()]);
+  const [alimentos, distribuicoes] = await Promise.all([carregarAlimentos(), carregarDistribuicoes(), carregarRelatorio(), carregarBeneficiarios()]);
   desenharResumo(alimentos, distribuicoes);
 }
 
@@ -272,6 +275,7 @@ ligarFormulario($('form-retirada'), async () => {
 // ---------- Administrador: cadastrar, editar e excluir alimentos ----------
 function iniciarEdicao(a) {
   editandoId = a.id;
+  editandoEstoque = a.estoque;
   $('al-nome').value = a.nome;
   $('al-unidade').value = a.unidade;
   $('al-estoque').value = a.estoque;
@@ -283,6 +287,7 @@ function iniciarEdicao(a) {
 }
 function sairDaEdicao() {
   editandoId = null;
+  editandoEstoque = null;
   $('form-alimento').reset();
   $('titulo-form-alimento').textContent = 'Cadastrar alimento';
   $('al-cancelar').hidden = true;
@@ -299,7 +304,7 @@ ligarFormulario($('form-alimento'), async () => {
   };
   const edicao = editandoId !== null;
   try {
-    if (edicao) await api('PUT', `/alimentos/${editandoId}`, corpo);
+    if (edicao) await api('PUT', `/alimentos/${editandoId}`, { ...corpo, estoqueEsperado: editandoEstoque });
     else await api('POST', '/alimentos', corpo);
     mostrarMensagem(edicao ? 'Alimento atualizado.' : 'Alimento cadastrado.', 'ok');
     sairDaEdicao();
@@ -316,12 +321,67 @@ async function excluir(a, botao) {
   try {
     await api('DELETE', `/alimentos/${a.id}`);
     mostrarMensagem('Alimento excluído.', 'ok');
+    if (editandoId === a.id) sairDaEdicao(); // não deixa o formulário editando um item que não existe mais
   } catch (e) {
     mostrarMensagem(e.message, 'erro');
   }
   await recarregarTudo();
 }
 
+
+// ---------- Administrador: redefinir a senha de quem esqueceu ----------
+const dialogoTemp = $('dlg-temp');
+
+async function carregarBeneficiarios() {
+  if (!ehAdmin) return;
+  await carregarLista(
+    $('beneficiarios'),
+    () => api('GET', '/usuarios'),
+    (lista) =>
+      tabela(
+        ['Nome', 'E-mail', 'Senha'],
+        lista.map((u) => {
+          const tr = criar('tr');
+          const celula = criar('td');
+          const botao = criar('button', 'Redefinir senha', 'botao claro pequeno');
+          botao.type = 'button';
+          botao.addEventListener('click', () => redefinirSenha(u, botao));
+          celula.append(botao);
+          tr.append(criar('td', u.nome), criar('td', u.email), celula);
+          return tr;
+        })
+      ),
+    { titulo: 'Nenhum beneficiário ainda', detalhe: 'As contas criadas na tela de cadastro aparecem aqui.' }
+  );
+}
+
+async function redefinirSenha(usuarioAlvo, botao) {
+  if (!window.confirm(`Redefinir a senha de ${usuarioAlvo.nome}? A senha atual deixará de valer.`)) return;
+  botao.disabled = true; // evita clique duplo (geraria duas senhas, e só a última valeria)
+  try {
+    const r = await api('POST', `/usuarios/${usuarioAlvo.id}/redefinir-senha`);
+    $('temp-quem').textContent = usuarioAlvo.nome;
+    $('temp-senha').textContent = r.senhaTemporaria;
+    $('temp-copiar').textContent = 'Copiar';
+    dialogoTemp.showModal();
+  } catch (e) {
+    mostrarMensagem(e.message, 'erro');
+  }
+  botao.disabled = false;
+}
+
+$('temp-fechar').addEventListener('click', () => {
+  $('temp-senha').textContent = ''; // a senha não fica na página depois de fechar
+  dialogoTemp.close();
+});
+$('temp-copiar').addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText($('temp-senha').textContent);
+    $('temp-copiar').textContent = 'Copiada';
+  } catch {
+    $('temp-copiar').textContent = 'Selecione e copie'; // sem permissão de área de transferência
+  }
+});
 
 // ---------- Alterar a própria senha ----------
 const dialogoSenha = $('dlg-senha');
@@ -349,7 +409,8 @@ ligarFormulario($('form-senha'), async () => {
     return;
   }
   try {
-    await api('PUT', '/auth/senha', { senhaAtual: $('sn-atual').value, novaSenha: $('sn-nova').value });
+    const r = await api('PUT', '/auth/senha', { senhaAtual: $('sn-atual').value, novaSenha: $('sn-nova').value });
+    Sessao.salvar(r.token, Sessao.usuario()); // o token antigo deixou de valer com a troca
     dialogoSenha.close();
     mostrarMensagem('Senha alterada.', 'ok');
   } catch (e) {

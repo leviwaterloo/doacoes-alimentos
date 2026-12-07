@@ -1,11 +1,41 @@
 /**
  * Serviço de autenticação (cadastro e login). Camada: SERVIÇOS.
  */
+const crypto = require('crypto');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const usuarioData = require('../data/usuarioData');
 const ErroDeRegra = require('../errors/ErroDeRegra');
 const v = require('./validacao');
+
+// Hash de uma senha que ninguém usa. Quando o e-mail não existe, comparamos com ele
+// para o login levar o mesmo tempo nos dois casos; sem isso, a diferença de tempo
+// revelaria quais e-mails estão cadastrados.
+const HASH_FICTICIO = bcrypt.hashSync('senha-que-ninguem-usa', 10);
+
+/**
+ * Identifica a "versão" da senha de um usuário, sem expor o hash.
+ * Vai dentro do token: quando a senha muda, o hash muda e os tokens antigos deixam
+ * de valer, sem precisar de coluna nova no banco.
+ * @param {string} senhaHash hash bcrypt gravado no banco
+ * @returns {string}
+ */
+function versaoDaSenha(senhaHash) {
+  return crypto.createHash('sha256').update(senhaHash).digest('hex').slice(0, 16);
+}
+
+/**
+ * Gera o token JWT de um usuário. O segredo vem do .env, nunca do código.
+ * @param {{id:number,papel:string,senha_hash:string}} usuario
+ * @returns {string}
+ */
+function emitirToken(usuario) {
+  return jwt.sign(
+    { id: usuario.id, papel: usuario.papel, sv: versaoDaSenha(usuario.senha_hash) },
+    process.env.JWT_SECRET,
+    { expiresIn: process.env.JWT_EXPIRES_IN || '2h' }
+  );
+}
 
 /**
  * Cadastra um novo usuário SEMPRE como beneficiário.
@@ -20,7 +50,7 @@ const v = require('./validacao');
 function cadastrar(entrada) {
   const nome = v.texto(entrada.nome, 'Nome', 2, 80);
   const email = v.email(entrada.email);
-  const senha = v.texto(entrada.senha, 'Senha', 6, 72); // 72: limite do bcrypt
+  const senha = v.senha(entrada.senha, 'Senha', 6);
 
   if (usuarioData.buscarPorEmail(email)) {
     throw new ErroDeRegra(409, 'Este e-mail já está cadastrado.');
@@ -54,14 +84,31 @@ function login(entrada) {
   const senha = v.texto(entrada.senha, 'Senha', 1, 72);
 
   const usuario = usuarioData.buscarPorEmail(email);
-  if (!usuario || !bcrypt.compareSync(senha, usuario.senha_hash)) {
+  // sempre roda o bcrypt (com o hash fictício se o e-mail não existe): mesmo tempo nos dois casos
+  const senhaConfere = bcrypt.compareSync(senha, usuario ? usuario.senha_hash : HASH_FICTICIO);
+  if (!usuario || !senhaConfere) {
     throw new ErroDeRegra(401, 'E-mail ou senha incorretos.');
   }
-  // O token carrega id e papel; o segredo vem do .env, nunca do código
-  const token = jwt.sign({ id: usuario.id, papel: usuario.papel }, process.env.JWT_SECRET, {
-    expiresIn: process.env.JWT_EXPIRES_IN || '2h',
-  });
-  return { token, usuario: { id: usuario.id, nome: usuario.nome, papel: usuario.papel } };
+  return { token: emitirToken(usuario), usuario: { id: usuario.id, nome: usuario.nome, papel: usuario.papel } };
+}
+
+/**
+ * Confere se o token ainda vale, olhando o banco a cada requisição.
+ *
+ * Segurança: só assinatura válida não basta. O token deixa de valer se o usuário
+ * foi apagado ou se a senha dele mudou depois de o token ser emitido.
+ * O papel também vem do banco, então uma mudança de papel vale na hora.
+ *
+ * @param {{id:number,sv:string}} payload conteúdo já verificado do JWT
+ * @returns {{id:number,papel:string}}
+ * @throws {ErroDeRegra} 401 se o usuário não existe mais ou a senha mudou
+ */
+function validarSessao(payload) {
+  const usuario = usuarioData.buscarPorId(payload.id);
+  if (!usuario || payload.sv !== versaoDaSenha(usuario.senha_hash)) {
+    throw new ErroDeRegra(401, 'Sessão inválida ou expirada. Entre novamente.');
+  }
+  return { id: usuario.id, papel: usuario.papel };
 }
 
 /**
@@ -73,12 +120,13 @@ function login(entrada) {
  *
  * @param {number} usuarioId id do usuário vindo do token
  * @param {{senhaAtual:string,novaSenha:string}} entrada
+ * @returns {{token:string}} token novo: os anteriores deixam de valer com a troca
  * @throws {ErroDeRegra} 400 entrada inválida, senha atual incorreta ou nova senha
  *         igual à atual; 404 se o usuário não existir mais
  */
 function alterarSenha(usuarioId, entrada) {
   const senhaAtual = v.texto(entrada.senhaAtual, 'Senha atual', 1, 72);
-  const novaSenha = v.texto(entrada.novaSenha, 'Nova senha', 6, 72); // 72: limite do bcrypt
+  const novaSenha = v.senha(entrada.novaSenha, 'Nova senha', 6);
 
   const usuario = usuarioData.buscarPorId(usuarioId);
   if (!usuario) throw new ErroDeRegra(404, 'Usuário não encontrado.');
@@ -90,6 +138,8 @@ function alterarSenha(usuarioId, entrada) {
     throw new ErroDeRegra(400, 'A nova senha deve ser diferente da atual.');
   }
   usuarioData.atualizarSenha(usuarioId, bcrypt.hashSync(novaSenha, 10));
+  // devolve um token novo para a pessoa continuar logada neste aparelho
+  return { token: emitirToken(usuarioData.buscarPorId(usuarioId)) };
 }
 
-module.exports = { cadastrar, login, alterarSenha };
+module.exports = { cadastrar, login, alterarSenha, validarSessao };
