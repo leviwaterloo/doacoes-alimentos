@@ -69,4 +69,23 @@ function email(valor) {
   return e;
 }
 
-module.exports = { texto, inteiro, data, email };
+/**
+ * Valida uma senha NOVA (cadastro ou troca).
+ * Por que bytes: o bcrypt só considera os primeiros 72 BYTES. Letras acentuadas
+ * ocupam mais de um byte, então uma senha de 72 caracteres pode ser cortada em
+ * silêncio e deixar de ser tão forte quanto parece.
+ * @param {*} valor
+ * @param {string} campo
+ * @param {number} min tamanho mínimo em caracteres
+ * @returns {string} a senha
+ * @throws {ErroDeRegra} 400 se for curta demais ou passar de 72 bytes
+ */
+function senha(valor, campo, min = 6) {
+  const s = texto(valor, campo, min, 72);
+  if (Buffer.byteLength(s, 'utf8') > 72) {
+    throw new ErroDeRegra(400, `${campo} é longa demais (máximo de 72 bytes; letras acentuadas ocupam mais de um).`);
+  }
+  return s;
+}
+
+module.exports = { texto, inteiro, data, email, senha };
