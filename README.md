@@ -10,8 +10,10 @@ Projeto da AP2 (Desenvolvimento Web). Tecnologias: Node.js, Express, SQLite (mó
 
 | Papel | Pode |
 |---|---|
-| **Administrador** | cadastrar, editar e excluir alimentos; ver todas as retiradas; ver o relatório do total distribuído por alimento |
-| **Beneficiário** | criar a própria conta; ver os alimentos; solicitar retirada; ver apenas as próprias retiradas; alterar a própria senha |
+| **Administrador** | cadastrar, editar e excluir alimentos; ver todas as retiradas; ver o relatório do total distribuído por alimento; redefinir a senha de um beneficiário que a esqueceu |
+| **Beneficiário** | criar a própria conta; ver os alimentos; solicitar retirada; ver apenas as próprias retiradas |
+
+Qualquer usuário logado, administrador ou beneficiário, pode alterar a própria senha.
 
 ## Como instalar e rodar
 
@@ -29,7 +31,7 @@ npm start
 
 Abra **http://localhost:3000**.
 
-Para rodar os testes automáticos da API (35 verificações de status e regras): `npm run seed` e depois `npm run test:api`. Rode o seed **antes de cada execução** do teste, porque ele cria dados (como o alimento "Sal") que fariam a segunda execução falhar.
+Para rodar os testes automáticos da API (53 verificações de status e regras): `npm run seed` e depois `npm run test:api`. Rode o seed **antes de cada execução** do teste, porque ele cria dados (como o alimento "Sal") que fariam a segunda execução falhar.
 
 ### Variáveis de ambiente (`.env`)
 
@@ -76,7 +78,9 @@ Todas as rotas, exceto cadastro e login, exigem o cabeçalho `Authorization: Bea
 |---|---|---|---|
 | POST | `/api/auth/cadastro` | público | 201, 400, 409 |
 | POST | `/api/auth/login` | público | 200, 400, 401, 429 |
-| PUT | `/api/auth/senha` | qualquer logado | 204, 400, 401, 429 |
+| PUT | `/api/auth/senha` | qualquer logado (administrador ou beneficiário) | 200, 400, 401, 404, 429 |
+| GET | `/api/usuarios` | administrador | 200, 401, 403 |
+| POST | `/api/usuarios/:id/redefinir-senha` | administrador | 200, 400, 401, 403, 404 |
 | GET | `/api/alimentos` | qualquer logado | 200, 401 |
 | GET | `/api/alimentos/:id` | qualquer logado | 200, 400, 401, 404 |
 | POST | `/api/alimentos` | administrador | 201, 400, 401, 403, 409 |
@@ -91,7 +95,9 @@ Corpo das requisições principais (JSON):
 
 - Cadastro: `{ "nome": "...", "email": "...", "senha": "..." }`
 - Login: `{ "email": "...", "senha": "..." }` → devolve `{ token, usuario }`
-- Troca de senha: `{ "senhaAtual": "...", "novaSenha": "..." }` (o usuário vem do token)
+- Troca de senha: `{ "senhaAtual": "...", "novaSenha": "..." }` (o usuário vem do token); devolve `{ token }` novo, e os tokens anteriores deixam de valer
+- Editar alimento (PUT): os campos do alimento mais `"estoqueEsperado"`, o estoque que a pessoa viu ao abrir a edição; se ele mudou nesse meio-tempo, responde 409
+- Redefinir senha (administrador): sem corpo; devolve `{ "senhaTemporaria": "..." }` uma única vez
 - Alimento: `{ "nome": "...", "unidade": "kg", "estoque": 10, "validade": "2027-12-31" }`
 - Retirada: `{ "alimentoId": 1, "quantidade": 3 }` (o beneficiário vem do token, nunca do corpo)
 
@@ -124,7 +130,8 @@ Consultas com JOIN e agregação: `src/data/distribuicaoData.js` (JOIN de distri
 | Regra | Onde está |
 |---|---|
 | Não se distribui mais do que há em estoque (baixa atômica `UPDATE ... WHERE estoque >= ?`, na mesma transação do registro) | `src/services/distribuicaoService.js` (`solicitar`) e `src/data/alimentoData.js` (`baixarEstoque`) |
-| Alimento com validade vencida não pode ser distribuído | `src/services/distribuicaoService.js` (`solicitar`) |
+| Alimento com validade vencida não pode ser distribuído (a data é a de Brasília, não UTC) | `src/services/distribuicaoService.js` (`solicitar`) e `src/services/datas.js` |
+| Editar um alimento não desfaz retiradas feitas nesse meio-tempo (o estoque só é gravado se não mudou desde que a edição foi aberta) | `src/services/alimentoService.js` (`atualizar`) e `src/data/alimentoData.js` |
 | Nome de alimento e e-mail não se repetem | `src/services/alimentoService.js`, `src/services/authService.js` e `UNIQUE` no banco |
 | Alimento já distribuído não pode ser excluído | `src/services/alimentoService.js` (`remover`) e `FOREIGN KEY` |
 | Cadastro público sempre cria beneficiário | `src/services/authService.js` (`cadastrar`) |
@@ -135,17 +142,20 @@ Quando uma regra é violada, o serviço lança `ErroDeRegra` e o middleware cent
 
 - Senhas guardadas com hash bcrypt, nunca em texto puro: `src/services/authService.js`, `db/seed.js`
 - Troca de senha exige a senha atual e usa o mesmo limite de tentativas do login: `src/services/authService.js` (`alterarSenha`), `src/routes/authRoutes.js`
+- Senha esquecida: só o administrador redefine, apenas para beneficiários; a senha temporária é gerada com `crypto.randomInt` e só o hash vai para o banco: `src/services/usuarioService.js`
 - Autenticação com JWT assinado, segredo no `.env`: `src/services/authService.js`, `src/middleware/auth.js`
+- O token é conferido no banco a cada requisição: deixa de valer se o usuário for apagado ou se a senha mudar depois dele: `src/services/authService.js` (`validarSessao`)
 - Dois papéis, com rotas protegidas por papel (403 sem permissão): `src/middleware/auth.js`, `src/routes/*.js`
 - Proteção contra IDOR (conferência do dono do recurso): `src/services/distribuicaoService.js` (`obter`)
 - O id do usuário vem do token, nunca do corpo da requisição: `src/routes/distribuicaoRoutes.js`
 - Validação de toda entrada no servidor (tipo, formato, faixa): `src/services/validacao.js`
 - SQL sempre parametrizado, nunca concatenado: `src/data/*.js`
 - Cabeçalhos de proteção com helmet (inclui CSP, que bloqueia script inline): `src/app.js`
-- Limite de tentativas no login (20 por 15 minutos por IP): `src/routes/authRoutes.js`
+- Limite de tentativas no login (20 falhas por 15 minutos por IP; logins corretos não contam) e de cadastros (10 por 15 minutos por IP): `src/routes/authRoutes.js`
 - Limite de tamanho do corpo das requisições (10 KB): `src/app.js`
-- Mensagem igual para e-mail inexistente e senha errada: `src/services/authService.js`
-- Erros internos não vazam detalhes ao cliente: `src/middleware/erros.js`
+- Mensagem igual, e mesmo tempo de resposta, para e-mail inexistente e senha errada (compara com um hash fictício): `src/services/authService.js`
+- Senhas novas limitadas a 72 bytes, o que o bcrypt realmente considera: `src/services/validacao.js`
+- Erros internos não vazam detalhes ao cliente, e erros do cliente (corpo grande demais, URL malformada) viram 413 e 400, não 500: `src/middleware/erros.js`
 - Dados da API exibidos com `textContent`, nunca `innerHTML` (contra XSS): `public/js/api.js`, `public/js/painel.js`
 - `.env`, `node_modules/` e o arquivo `.db` fora do Git: `.gitignore`
 
@@ -164,5 +174,6 @@ HTML, CSS e JavaScript em `public/`, servidos pelo próprio Express, com nome de
 - O token fica no `sessionStorage` e expira em 2 horas; não há renovação automática.
 - O limite de tentativas de login fica na memória do servidor e zera ao reiniciar.
 - Administradores só são criados pelo seed; não há tela para isso.
+- Não há "esqueci minha senha" por e-mail: o administrador redefine a senha do beneficiário e entrega a senha temporária; o sistema não obriga a trocá-la no primeiro acesso.
 - Não há edição nem cancelamento de retiradas já registradas.
 - Os testes cobrem a API (`npm run test:api`); o front end foi testado manualmente.

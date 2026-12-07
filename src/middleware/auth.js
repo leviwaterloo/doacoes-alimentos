@@ -3,6 +3,7 @@
  */
 const jwt = require('jsonwebtoken');
 const ErroDeRegra = require('../errors/ErroDeRegra');
+const authService = require('../services/authService');
 
 /**
  * Exige um token JWT válido no cabeçalho "Authorization: Bearer <token>".
@@ -15,12 +16,18 @@ function autenticar(req, res, next) {
   if (tipo !== 'Bearer' || !token) {
     return next(new ErroDeRegra(401, 'Faça login para continuar.'));
   }
+  let payload;
   try {
-    const payload = jwt.verify(token, process.env.JWT_SECRET);
-    req.usuario = { id: payload.id, papel: payload.papel };
-    next();
+    payload = jwt.verify(token, process.env.JWT_SECRET);
   } catch {
-    next(new ErroDeRegra(401, 'Sessão inválida ou expirada. Entre novamente.'));
+    return next(new ErroDeRegra(401, 'Sessão inválida ou expirada. Entre novamente.'));
+  }
+  try {
+    // o serviço confere no banco se o usuário existe e se a senha não mudou desde o token
+    req.usuario = authService.validarSessao(payload);
+    next();
+  } catch (e) {
+    next(e);
   }
 }
 

@@ -52,6 +52,12 @@
           <h2>Total distribuído por alimento</h2>
           <div id="relatorio"></div>
         </section>
+
+        <section class="secao" id="bloco-beneficiarios" hidden>
+          <h2>Beneficiários</h2>
+          <p class="apoio-secao">Se alguém esquecer a senha, redefina aqui e entregue a senha temporária.</p>
+          <div id="beneficiarios"></div>
+        </section>
       </div>
 
       <aside class="lateral">
@@ -93,6 +99,17 @@
         <button type="button" id="sn-cancelar" class="botao claro">Cancelar</button>
       </div>
     </form>
+  </dialog>
+
+  <!-- a senha temporária aparece aqui, dentro de uma janela, e some quando ela é fechada -->
+  <dialog id="dlg-temp" class="dialogo">
+    <h2>Senha temporária</h2>
+    <p>Nova senha de <strong id="temp-quem"></strong>. Ela aparece só agora: anote ou copie e entregue à pessoa. Peça que troque em <em>Alterar senha</em> depois de entrar.</p>
+    <p id="temp-senha" class="senha-temp"></p>
+    <div class="linha-botoes">
+      <button type="button" id="temp-copiar" class="botao">Copiar</button>
+      <button type="button" id="temp-fechar" class="botao claro">Fechar</button>
+    </div>
   </dialog>
 
   <div id="avisos" aria-live="polite"></div>

@@ -21,9 +21,24 @@ function validar(e) {
   };
 }
 
-/** @returns {object[]} todos os alimentos */
+/**
+ * Confere se já existe alimento com o mesmo nome, ignorando maiúsculas e acentos de caixa.
+ * Por que no serviço: o UNIQUE do banco distingue "Arroz" de "arroz".
+ * @param {string} nome
+ * @param {number} [idIgnorado] id do próprio alimento, ao editar
+ * @throws {ErroDeRegra} 409 se já existir
+ */
+function garantirNomeLivre(nome, idIgnorado) {
+  const igual = (a, b) => a.toLocaleLowerCase('pt-BR') === b.toLocaleLowerCase('pt-BR');
+  if (alimentoData.listar().some((a) => a.id !== idIgnorado && igual(a.nome, nome))) {
+    throw new ErroDeRegra(409, 'Já existe um alimento com esse nome.');
+  }
+}
+
+/** @returns {object[]} todos os alimentos, em ordem alfabética (com acentos tratados) */
 function listar() {
-  return alimentoData.listar();
+  // localeCompare em pt-BR: o ORDER BY do SQLite ordena por código e põe "Óleo" no fim
+  return alimentoData.listar().sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
 }
 
 /**
@@ -44,6 +59,7 @@ function obter(id) {
  */
 function criar(entrada) {
   const dados = validar(entrada);
+  garantirNomeLivre(dados.nome);
   try {
     return alimentoData.buscarPorId(alimentoData.criar(dados));
   } catch (e) {
@@ -53,16 +69,24 @@ function criar(entrada) {
 }
 
 /**
+ * Regra de negócio: o estoque só é gravado se não mudou desde que a pessoa abriu a
+ * edição (estoqueEsperado); senão uma retirada feita nesse meio-tempo seria desfeita.
+ *
  * @param {number|string} id
- * @param {object} entrada
+ * @param {object} entrada campos do alimento mais "estoqueEsperado"
  * @returns {object} alimento atualizado
- * @throws {ErroDeRegra} 400 inválido; 404 não existe; 409 nome repetido
+ * @throws {ErroDeRegra} 400 inválido; 404 não existe; 409 nome repetido ou estoque alterado
  */
 function atualizar(id, entrada) {
   const idNum = v.inteiro(id, 'id');
   const dados = validar(entrada);
+  const estoqueEsperado = v.inteiro(entrada.estoqueEsperado, 'estoqueEsperado', 0, 1000000);
+  garantirNomeLivre(dados.nome, idNum);
   try {
-    if (alimentoData.atualizar(idNum, dados) === 0) throw new ErroDeRegra(404, 'Alimento não encontrado.');
+    if (alimentoData.atualizar(idNum, dados, estoqueEsperado) === 0) {
+      if (!alimentoData.buscarPorId(idNum)) throw new ErroDeRegra(404, 'Alimento não encontrado.');
+      throw new ErroDeRegra(409, 'O estoque deste alimento mudou enquanto você editava. Atualize a página e confira o valor.');
+    }
   } catch (e) {
     if (String(e.message).includes('UNIQUE')) throw new ErroDeRegra(409, 'Já existe um alimento com esse nome.');
     throw e;

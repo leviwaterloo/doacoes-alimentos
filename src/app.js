@@ -10,6 +10,7 @@ require('dotenv').config();
 const authRoutes = require('./routes/authRoutes');
 const alimentoRoutes = require('./routes/alimentoRoutes');
 const distribuicaoRoutes = require('./routes/distribuicaoRoutes');
+const usuarioRoutes = require('./routes/usuarioRoutes');
 const { naoEncontrado, tratarErros } = require('./middleware/erros');
 
 const app = express();
@@ -31,6 +32,7 @@ app.use(express.json({ limit: '10kb' }));
 app.use('/api/auth', authRoutes);
 app.use('/api/alimentos', alimentoRoutes);
 app.use('/api/distribuicoes', distribuicaoRoutes);
+app.use('/api/usuarios', usuarioRoutes);
 app.use('/api', naoEncontrado);
 
 // Front end estático, servido pelo próprio Express

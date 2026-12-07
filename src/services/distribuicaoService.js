@@ -7,6 +7,7 @@ const alimentoData = require('../data/alimentoData');
 const distribuicaoData = require('../data/distribuicaoData');
 const ErroDeRegra = require('../errors/ErroDeRegra');
 const v = require('./validacao');
+const { hojeNoBrasil } = require('./datas');
 
 /**
  * Registra a retirada de um alimento pelo beneficiário autenticado.
@@ -33,7 +34,7 @@ function solicitar(beneficiarioId, entrada) {
     if (!alimento) throw new ErroDeRegra(404, 'Alimento não encontrado.');
 
     // REGRA 2: validade. Comparar texto AAAA-MM-DD funciona porque o formato é ordenável.
-    const hoje = new Date().toISOString().slice(0, 10);
+    const hoje = hojeNoBrasil(); // data de Brasília, não UTC (ver datas.js)
     if (alimento.validade < hoje) {
       throw new ErroDeRegra(409, 'Alimento com validade vencida não pode ser distribuído.');
     }
